@@ -33,6 +33,7 @@ bpy.context.scene.camera=bpy.context.object
 s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=32; s.cycles.device='CPU'; s.render.resolution_x=720; s.render.resolution_y=1280; s.render.filepath='/tmp/warung-kempling.png'
 bpy.ops.render.render(write_still=True)
 try:
+ import addon_utils; addon_utils.enable("io_scene_gltf2",default_set=True)
  bpy.ops.export_scene.gltf(filepath="/tmp/warung-kempling.glb",export_format="GLB")
 except Exception as e:
  print("GLB_FAIL",e); open("/tmp/warung-kempling.glb","wb").write(b"GLB_FAIL")
