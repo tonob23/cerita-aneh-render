@@ -32,7 +32,10 @@ try:
     subprocess.run(["pip","install","-q","gTTS"],check=False)
     from gtts import gTTS
     teks="Ayam ini mengetuk pintu warung tiap pagi. Diberi jagung, ia malah pergi. Pagi ketiga, ia datang membawa koin emas di paruhnya. Ternyata tuannya, Pak Leman, sedang sakit dan berutang beras sepuluh ribu. Kempling mendengar pesan tuannya: utang harus dibayar, walau badan lemah. Tetangga pun patungan obat dan makanan. Sejak itu Kempling dijuluki ayam paling amanah."
-    gTTS(teks,lang="id").save("work45/narasi.mp3")
+    import glob
+    data=b"".join(open(f,"rb").read() for f in sorted(glob.glob("assets-b64/parts/narasi.*")))
+    import base64 as b64
+    open("work45/narasi.mp3","wb").write(b64.b64decode(data))  # suara manusia perempuan 1 hangat dari kita
 except Exception as e:
     print("narasi gagal",e)
 # SFX synth: ketuk pintu (0-2s), denting koin (15s), tepuk (45s)
