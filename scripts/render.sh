@@ -2,7 +2,8 @@
 set -euo pipefail
 DUR="${1:-300}"
 mkdir -p out work assets
-for b in assets-b64/*.b64; do base64 -d "$b" > "assets/$(basename "$b" .b64)"; done
+cat assets-b64/parts/klip1.* | base64 -d > assets/ep1-klip1.mp4
+cat assets-b64/parts/raphael.* | base64 -d > assets/ep1-raphael.mp4
 i=0; : > work/list.txt
 for f in assets/*.mp4; do
   ffmpeg -y -v error -i "$f" -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30" -an -c:v libx264 -preset medium -crf 20 "work/klip$i.mp4"
