@@ -10,10 +10,12 @@ jobs:
       - name: Install Blender
         run: sudo apt-get update && sudo apt-get install -y blender
       - name: Render scene
-        run: blender -b --python scripts/blender_warung.py && cp /tmp/warung-kempling.png .
+        run: blender -b --python scripts/blender_warung.py && cp /tmp/warung-kempling.png . && cp /tmp/warung-kempling.glb .
       - name: Upload hasil
         uses: actions/upload-artifact@v4
         with:
           name: blender-warung-kempling
-          path: warung-kempling.png
+          path: |
+            warung-kempling.png
+            warung-kempling.glb
           retention-days: 7
