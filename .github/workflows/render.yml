@@ -1,0 +1,23 @@
+name: Render Cerita Aneh 5 Menit
+on:
+  workflow_dispatch:
+    inputs:
+      durasi_detik:
+        description: "Durasi target detik"
+        default: "300"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render rakit 5 menit
+        run: bash scripts/render.sh "${{ inputs.durasi_detik }}"
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: cerita-aneh-5menit
+          path: out/*.mp4
+          retention-days: 7
