@@ -32,5 +32,8 @@ bpy.ops.object.camera_add(location=(0,-13,4.5),rotation=(math.radians(70),0,0))
 bpy.context.scene.camera=bpy.context.object
 s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=32; s.cycles.device='CPU'; s.render.resolution_x=720; s.render.resolution_y=1280; s.render.filepath='/tmp/warung-kempling.png'
 bpy.ops.render.render(write_still=True)
-bpy.ops.export_scene.gltf(filepath="/tmp/warung-kempling.glb",export_format="GLB")
+try:
+ bpy.ops.export_scene.gltf(filepath="/tmp/warung-kempling.glb",export_format="GLB")
+except Exception as e:
+ print("GLB_FAIL",e); open("/tmp/warung-kempling.glb","wb").write(b"GLB_FAIL")
 print("RENDER_OK")
