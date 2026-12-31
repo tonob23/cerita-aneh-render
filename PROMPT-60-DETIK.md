@@ -11,3 +11,8 @@ Adegan unik 8 x 7,5 detik = 60 detik, tanpa loop:
 7. Close-up Kempling bangga, tetangga memberi obat dan bingkisan.
 8. Penutup matahari terbenam, Pak Leman sehat tersenyum, semua berkumpul.
 Gaya visual disalin dari video Dola kita: outline cokelat tebal, mata besar, warna jenuh, latar painterly, ekspresi besar, framing rapat.
+
+## Sosok sama persis video Dola
+Kempling: ayam jago putih bersih, jengger dan pial merah besar, paruh oranye, ekor pelangi merah oranye kuning hijau biru, mata cokelat besar ekspresif, dada membusung bangga. Bu Sari: perempuan muda hijab tosca panjang menutup dada, gamis tosca, mata besar, ekspresi kaget tangan di pipi. Pak Leman: tua rambut abu, wajah lemah. Sosok sama di semua adegan, jangan berubah.
+## Suara sama gaya Dola
+Narator perempuan hangat Bahasa Indonesia, efek suara: ketukan pintu tok tok tok, pintu berderit, jagung ditabur, koin berdenting, tepuk tangan tetangga, musik latar lembut ceria.
