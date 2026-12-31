@@ -1,0 +1,19 @@
+name: Render Cerita Aneh 5 Menit Final
+on:
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render prompt 5 menit
+        run: python3 scripts/render_5menit.py
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: cerita-aneh-5menit-final
+          path: out/*.mp4
+          retention-days: 7
