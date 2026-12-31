@@ -40,7 +40,10 @@ except Exception as e:
     print("narasi gagal",e)
 # SFX synth: ketuk pintu (0-2s), denting koin (15s), tepuk (45s)
 subprocess.run(["ffmpeg","-y","-v","error","-f","lavfi","-i","sine=frequency=180:duration=0.12","-f","lavfi","-i","sine=frequency=180:duration=0.12","-f","lavfi","-i","sine=frequency=180:duration=0.12","-filter_complex","[0]adelay=500|500[a];[1]adelay=1100|1100[b];[2]adelay=1700|1700[c];[a][b][c]amix=3","work45/ketuk.wav"],check=False)
-subprocess.run(["ffmpeg","-y","-v","error","-i","out/cerita-aneh-60detik.mp4","-i","work45/narasi.mp3","-i","work45/ketuk.wav","-filter_complex","[1:a]atempo=0.92,apad[n];[2:a]apad[k];[n][k]amix=2:duration=first[a]","-map","0:v","-map","[a]","-t","60","-c:v","copy","-c:a","aac","out/cerita-aneh-60detik-suara.mp4"],check=False)
+
+# Suara koin jelas: denting emas dua kali, adegan koin 15s dan berbaris 37,5s
+subprocess.run(["ffmpeg","-y","-v","error","-f","lavfi","-i","sine=frequency=2637:duration=0.6","-f","lavfi","-i","sine=frequency=3520:duration=0.6","-filter_complex","[0]adelay=15000|15000,volume=1.5[a];[1]adelay=37500|37500,volume=1.5[b];[a][b]amix=2","work45/koin.wav"],check=False)
+subprocess.run(["ffmpeg","-y","-v","error","-i","out/cerita-aneh-60detik.mp4","-i","work45/koin.wav","-i","work45/narasi.mp3","-i","work45/ketuk.wav","-filter_complex","[1:a]atempo=0.92,apad[n];[2:a]apad[k];[n][k][2:a]amix=3:duration=first[a]","-map","0:v","-map","[a]","-t","60","-c:v","copy","-c:a","aac","out/cerita-aneh-60detik-suara.mp4"],check=False)
 import shutil,os
 if os.path.exists("out/cerita-aneh-60detik-suara.mp4"): shutil.move("out/cerita-aneh-60detik-suara.mp4","out/cerita-aneh-60detik.mp4")
 subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,size","-of","default=noprint_wrappers=1","out/cerita-aneh-60detik.mp4"])
