@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
-        run: sudo apt-get update && sudo apt-get install -y blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Render scene
         run: blender -b --python scripts/blender_warung.py && cp /tmp/warung-kempling.png . && cp /tmp/warung-kempling.glb .
       - name: Upload hasil
