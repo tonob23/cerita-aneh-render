@@ -27,9 +27,10 @@ bpy.ops.mesh.primitive_cylinder_add(location=(-1.05,-1.45,0.75),rotation=(math.r
 box("batang",(3.2,1.5,1.2),(0.18,0.18,1.2),(0.25,0.55,0.2))
 for i in range(6):
  sph(f"daun{i}",(3.2+math.cos(i)*0.9,1.5+math.sin(i)*0.9,2.6),(0.9,0.25,0.12),(0.15,0.7,0.25))
-bpy.ops.object.light_add(type='SUN',location=(4,-4,8)); bpy.context.object.data.energy=4
-bpy.ops.object.camera_add(location=(0,-9,3.2),rotation=(math.radians(72),0,0))
+bpy.ops.object.light_add(type='SUN',location=(4,-4,8)); bpy.context.object.data.energy=6
+bpy.ops.object.camera_add(location=(0,-13,4.5),rotation=(math.radians(70),0,0))
 bpy.context.scene.camera=bpy.context.object
-s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.device='CPU'; s.render.resolution_x=720; s.render.resolution_y=1280; s.render.filepath='/tmp/warung-kempling.png'
+s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=32; s.cycles.device='CPU'; s.render.resolution_x=720; s.render.resolution_y=1280; s.render.filepath='/tmp/warung-kempling.png'
 bpy.ops.render.render(write_still=True)
+bpy.ops.export_scene.gltf(filepath="/tmp/warung-kempling.glb",export_format="GLB")
 print("RENDER_OK")
