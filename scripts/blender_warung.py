@@ -30,6 +30,6 @@ for i in range(6):
 bpy.ops.object.light_add(type='SUN',location=(4,-4,8)); bpy.context.object.data.energy=4
 bpy.ops.object.camera_add(location=(0,-9,3.2),rotation=(math.radians(72),0,0))
 bpy.context.scene.camera=bpy.context.object
-s=bpy.context.scene; s.render.engine='BLENDER_EEVEE_NEXT'; s.render.resolution_x=720; s.render.resolution_y=1280; s.render.filepath='/tmp/warung-kempling.png'
+s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.device='CPU'; s.render.resolution_x=720; s.render.resolution_y=1280; s.render.filepath='/tmp/warung-kempling.png'
 bpy.ops.render.render(write_still=True)
 print("RENDER_OK")
