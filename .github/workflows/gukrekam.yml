@@ -1,0 +1,34 @@
+name: gukrekam
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'gukrekam/**'
+jobs:
+  rekam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install ffmpeg dan playwright
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm init -y >/dev/null
+          npm i playwright-core >/dev/null
+          npx playwright-core install --with-deps chromium
+      - name: Rekam demo guk guk
+        run: node gukrekam/record.mjs
+      - name: Konversi ke MP4
+        run: |
+          ls -la video/ || true
+          f=$(ls video/*.webm | head -1)
+          ffmpeg -y -i "$f" -c:v libx264 -pix_fmt yuv420p -r 30 guk-demo.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration,size -of default=noprint_wrappers=1 guk-demo.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guk-demo
+          path: |
+            guk-demo.mp4
+            shot-*.png
