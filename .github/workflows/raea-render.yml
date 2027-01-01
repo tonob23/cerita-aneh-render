@@ -15,7 +15,7 @@ jobs:
       - name: Render
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          raea render raea/scene.tsx raea-tes.mp4
+          cd raea && raea render scene.tsx ../raea-tes.mp4 && cd ..
           find . -name "*.mp4" -o -name "*.png" | head -20; ls -la
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height -of default=noprint_wrappers=1 raea-tes.mp4
       - uses: actions/upload-artifact@v4
