@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8">
 <style>html,body{margin:0;background:#87b5d6}canvas{display:block}</style>
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="poses-data.js"></script>
 <script>
 const W=1080,H=1920;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -43,6 +43,9 @@ function person(shirt,sarung,capText){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.1,4.2),new THREE.MeshBasicMaterial({map:t,transparent:true}));
  return m}
 const tono=person('#f5c518',false,'mr.tons');tono.position.set(-1.65,2.1,2.2);scene.add(tono);
+// Pose Tono asli dari sheet Har: menunjuk -> melambai -> menyapa -> berdoa
+const poseNames=['menunjuk','melambai','menyapa','berdoa'];const poseTex={};let poseReady=0;
+for(const n of poseNames){new THREE.TextureLoader().load(window['POSE_'+n],t=>{t.colorSpace=THREE.SRGBColorSpace;poseTex[n]=t;if(++poseReady===poseNames.length){tono.material.map=poseTex.menunjuk;tono.material.needsUpdate=true;window.posesReady=true}})}
 const tokoh=person('#5b3a8e',true,'');tokoh.position.set(1.75,2.1,1.4);scene.add(tokoh);
 function label(txt,y){
  const c=document.createElement('canvas');c.width=1024;c.height=180;const x=c.getContext('2d');
@@ -82,7 +85,8 @@ window.renderAt=function(t){ // t 0..6 detik
  tono.position.y=2.1+Math.sin(t*2.4)*0.045;
  tokoh.position.y=2.1+Math.sin(t*2.4+1.3)*0.04;
  lab.position.y=8.1+Math.sin(t*1.8)*0.08;
- tono.rotation.z=Math.sin(t*2.4)*0.035;tokoh.rotation.z=Math.sin(t*2.4+1.3)*0.03;
+ tono.rotation.z=Math.sin(t*2.4)*0.035;
+ if(window.posesReady){const idx=Math.min(3,Math.floor(t/1.5));const want=poseTex[poseNames[idx]];if(tono.material.map!==want){tono.material.map=want;tono.material.needsUpdate=true}}tokoh.rotation.z=Math.sin(t*2.4+1.3)*0.03;
  clouds.forEach((c,i)=>{c.position.x+=0.006*(1+i*.22);if(c.position.x>14)c.position.x=-14});
  birds.forEach((b,i)=>{b.position.x+=0.045;b.position.y+=Math.sin(t*6+i)*0.012;b.children[0].rotation.z=.45+Math.sin(t*11+i)*.55;b.children[1].rotation.z=-.45-Math.sin(t*11+i)*.55;if(b.position.x>12)b.position.x=-12});
  flags.forEach((f,fi)=>{const pos=f.geometry.attributes.position;for(let i=0;i<pos.count;i++){const px=pos.getX(i);pos.setZ(i,Math.sin(t*7+px*4+fi)*0.14*(px+.625))}pos.needsUpdate=true});

@@ -4,3 +4,4 @@ run 2027-01-01 22.51 WITA
 run tons25d 2027-01-01 22.52 WITA
 run semua gerakan 22.53
 run background 3d 22.53
+run pose tono asli 22.56
