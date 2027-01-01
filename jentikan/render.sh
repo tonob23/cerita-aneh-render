@@ -11,3 +11,15 @@ ffmpeg -y -i input.mp4 -vf "scale=1080:1920:force_original_aspect_ratio=decrease
 ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,avg_frame_rate,nb_read_frames -show_entries format=duration,size,bit_rate -of default=noprint_wrappers=1 hasil-jentikan.mp4 | tee laporan.txt
 ffmpeg -y -v error -i hasil-jentikan.mp4 -vf "fps=1/5,scale=270:480,tile=7x1" -frames:v 1 contact.jpg
 ls -l hasil-jentikan.mp4 contact.jpg laporan.txt
+
+# Tes adegan Tons 2.5D Three.js
+if [ -f tons25d/scene.html ]; then
+  npm init -y >/dev/null 2>&1 || true
+  npm i playwright-core >/dev/null
+  npx playwright-core install --with-deps chromium
+  node tons25d/record.mjs
+  ffmpeg -y -framerate 30 -i frames25d/f%04d.png -f lavfi -i anullsrc=r=48000:cl=stereo -shortest -c:v libx264 -preset medium -b:v 8M -minrate 8M -maxrate 8M -bufsize 8M -x264-params nal-hrd=cbr:force-cfr=1 -r 30 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart tons-25d.mp4
+  ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,avg_frame_rate,nb_read_frames -show_entries format=duration,size,bit_rate -of default=noprint_wrappers=1 tons-25d.mp4 | tee laporan-25d.txt
+  ffmpeg -y -v error -i tons-25d.mp4 -vf "fps=1,scale=270:480,tile=6x1" -frames:v 1 contact-25d.jpg
+  ls -l tons-25d.mp4 contact-25d.jpg laporan-25d.txt
+fi
