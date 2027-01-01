@@ -873,7 +873,7 @@
         const wristX = elbowX + Math.sin(pose.forearmAngle) * RIG.foreArmLen;
         const wristY = elbowY + Math.cos(pose.forearmAngle) * RIG.foreArmLen;
 
-        const sleeveColor = isBack ? '#0284c7' : '#0ea5e9';
+        const sleeveColor = isBack ? '#ca8a04' : '#facc15';
         const skinColor = isBack ? '#d99b78' : '#f1b894';
 
         // 1. Lengan Atas (Jaket)
@@ -915,7 +915,7 @@
         ctx.fill();
 
         // Badan Jaket Utama
-        ctx.fillStyle = '#0ea5e9';
+        ctx.fillStyle = '#facc15';
         ctx.beginPath();
         ctx.moveTo(-42, -22);
         ctx.lineTo(-48, -RIG.torsoLen + 10);
@@ -926,7 +926,7 @@
         ctx.fill();
 
         // Garis ritsleting / lipatan jaket bagian depan
-        ctx.strokeStyle = '#0369a1';
+        ctx.strokeStyle = '#a16207';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(22, -RIG.torsoLen + 12);
@@ -935,7 +935,7 @@
 
         // Tali Tas Selempang menyilang dada
         ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 14;
+        ctx.lineWidth = 0;
         ctx.beginPath();
         ctx.moveTo(-24, -RIG.torsoLen + 4);
         ctx.lineTo(34, -36);
@@ -947,7 +947,7 @@
         const scarfWave1 = Math.sin(state.walkPhase * 2 - 0.8) * 14;
         const scarfWave2 = Math.cos(state.walkPhase * 2 - 1.2) * 18;
         ctx.strokeStyle = '#f43f5e';
-        ctx.lineWidth = 22;
+        ctx.lineWidth = 0;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(shoulderX - 10, shoulderY - 8);
@@ -955,7 +955,7 @@
         ctx.stroke();
 
         // Kerah syal melingkar
-        ctx.fillStyle = '#e11d48';
+        ctx.fillStyle = '#facc15';
         ctx.beginPath();
         ctx.roundRect(shoulderX - 34, shoulderY - 22, 68, 26, 13);
         ctx.fill();
@@ -983,7 +983,7 @@
         ctx.fill();
 
         // Mata
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#f1b894';
         ctx.beginPath();
         ctx.ellipse(42, headCenterY - 6, 6, 8.5, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -995,8 +995,8 @@
         ctx.fill();
 
         // Alis
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = '#f1b894';
+        ctx.lineWidth = 0;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(33, headCenterY - 21);
@@ -1004,8 +1004,8 @@
         ctx.stroke();
 
         // Senyum tipis percaya diri
-        ctx.strokeStyle = '#9a3412';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#f1b894';
+        ctx.lineWidth = 0;
         ctx.beginPath();
         ctx.arc(38, headCenterY + 20, 14, 0.15 * Math.PI, 0.65 * Math.PI);
         ctx.stroke();
@@ -1023,6 +1023,23 @@
         ctx.quadraticCurveTo(-58, headCenterY + 28, -66, headCenterY - 6);
         ctx.closePath();
         ctx.fill();
+
+        // Topi hitam mr.tons + janggut tipis
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.arc(2, headCenterY - 18, RIG.headRadius + 6, Math.PI, Math.PI * 2);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(18, headCenterY - 26, 92, 14, 7); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('mr.tons', 2, headCenterY - 34);
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(16, headCenterY + 18, 42, 0.25 * Math.PI, 0.75 * Math.PI);
+        ctx.stroke();
 
         // Telinga
         ctx.fillStyle = '#e5a47e';
