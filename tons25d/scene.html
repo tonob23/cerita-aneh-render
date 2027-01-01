@@ -4,7 +4,7 @@
 <script>
 const W=1080,H=1920;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-renderer.setSize(W,H);document.body.appendChild(renderer.domElement);
+renderer.setSize(W,H);(document.body||document.documentElement).appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd3e8);scene.fog=new THREE.Fog(0x9fd3e8,18,42);
 const cam=new THREE.PerspectiveCamera(42,W/H,.1,100);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a6b46,1.15));
