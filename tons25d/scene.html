@@ -49,7 +49,7 @@ for(const n of poseNames){new THREE.TextureLoader().load(window['POSE_'+n],t=>{t
 const tokoh=person('#5b3a8e',true,'');tokoh.position.set(1.75,2.1,1.4);scene.add(tokoh);
 function label(txt,y){
  const c=document.createElement('canvas');c.width=1024;c.height=180;const x=c.getContext('2d');
- x.font='900 104px system-ui';x.textAlign='center';x.lineJoin='round';
+ x.font='900 82px system-ui';x.textAlign='center';x.lineJoin='round';
  x.lineWidth=22;x.strokeStyle='#1c1c1c';x.strokeText(txt,512,125);x.fillStyle='#ffd23f';x.fillText(txt,512,125);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
  const m=new THREE.Mesh(new THREE.PlaneGeometry(7.6,1.34),new THREE.MeshBasicMaterial({map:t,transparent:true}));

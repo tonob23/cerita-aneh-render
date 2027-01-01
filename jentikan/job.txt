@@ -9,3 +9,4 @@ run pose tono 3d 22.59
 run fix timeout pose 23.02
 run fix body null 23.05
 run fix kamera label 23.17
+run fix label utuh 23.29
