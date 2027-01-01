@@ -79,6 +79,17 @@ try {
   let terimpor = await cobaImpor('Accessories');
   if (!terimpor) terimpor = await cobaImpor('Characters');
   log('terimpor=', terimpor);
+  // aktifkan template guk bila sudah terdaftar di dropdown
+  try {
+    const sel = page.locator('select').first();
+    const opts = await sel.locator('option').allTextContents();
+    log('opsi template', JSON.stringify(opts));
+    await sel.selectOption({ label: 'guk' });
+    log('template guk dipilih');
+    await page.waitForTimeout(4000);
+  } catch (e) { log('pilih template guk gagal', e.message.slice(0, 150)); }
+  await page.screenshot({ path: 'shot-4b-template-guk.png' });
+  await dump('sesudah pilih template');
   await page.waitForTimeout(6000);
   await page.screenshot({ path: 'shot-4-impor.png' });
   await dump('sesudah impor');
