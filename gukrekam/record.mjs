@@ -48,27 +48,26 @@ async function clickAny(texts, timeout = 6000) {
 }
 try {
   await page.goto('https://langcore-live2d-studio.togetherconsider.workers.dev', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(9000);
+  await page.waitForTimeout(7000);
   await page.screenshot({ path: 'shot-1-awal.png' });
   await dump('awal');
   await clickAny(['More', '更多', 'Extensions', '扩展', 'Menu', '菜单']);
   await dump('sesudah More');
   await page.screenshot({ path: 'shot-2-panel.png' });
-  await clickAny(['Accessories', '配件', '配饰', '饰品']);
-  await dump('sesudah Accessories');
-  await page.screenshot({ path: 'shot-3-accessories.png' });
-  const chooserPromise = page.waitForEvent('filechooser', { timeout: 12000 }).catch(() => null);
-  const clicked = await clickAny(['Import Pack', 'Import', '导入']);
-  const chooser = await chooserPromise;
-  if (chooser) {
-    await chooser.setFiles('/tmp/guk-guk-character.zip');
-    log('zip dipilih');
-  } else {
-    log('filechooser tidak muncul, clicked=', clicked);
-    const input = page.locator('input[type=file]').first();
-    if (await input.count()) { await input.setInputFiles('/tmp/guk-guk-character.zip'); log('zip via input langsung'); }
+  async function cobaImpor(tab) {
+    await clickAny([tab]);
+    await dump('tab ' + tab);
+    const chooserPromise = page.waitForEvent('filechooser', { timeout: 9000 }).catch(() => null);
+    const clicked = await clickAny(['Import Pack', 'Load', 'Import', '导入']);
+    const chooser = await chooserPromise;
+    if (chooser) { await chooser.setFiles('/tmp/guk-guk-character.zip'); log('zip dipilih via', tab); return true; }
+    log('filechooser tidak muncul tab', tab, 'clicked=', clicked);
+    return false;
   }
-  await page.waitForTimeout(5000);
+  let terimpor = await cobaImpor('Accessories');
+  if (!terimpor) terimpor = await cobaImpor('Characters');
+  log('terimpor=', terimpor);
+  await page.waitForTimeout(6000);
   await page.screenshot({ path: 'shot-4-impor.png' });
   await dump('sesudah impor');
   for (const t of ['Close', '×', '关闭']) {
@@ -84,6 +83,10 @@ try {
     await clickAny(['Wink', '眨眼']);
     await page.waitForTimeout(1800);
     await page.screenshot({ path: 'shot-6-wink.png' });
+    await clickAny(['Neutral']);
+  }
+  if (await clickAny(['Speak'])) {
+    await dump('speak');
     for (const v of ['O', 'A']) {
       try { await page.getByText(v, { exact: true }).first().click({ timeout: 2500 }); log('vokal', v); } catch { log('vokal gagal', v); }
       await page.waitForTimeout(1600);
