@@ -1,0 +1,44 @@
+name: walk-render
+on:
+  workflow_dispatch:
+  push:
+    paths: ["walk/**"]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          npm init -y
+          npm i playwright-core
+          npx playwright-core install chromium --with-deps || npx playwright install chromium --with-deps
+      - name: Render frames
+        run: |
+          cat > render.mjs <<'JS'
+          import { chromium } from 'playwright-core';
+          import fs from 'fs';
+          const browser = await chromium.launch();
+          const page = await browser.newPage({ viewport: { width: 540, height: 960 } });
+          await page.goto('file://' + process.cwd() + '/walk/walk.html');
+          await page.waitForTimeout(1500);
+          await page.evaluate(() => { document.getElementById('hudPanel').style.display='none'; document.getElementById('toggleHudBtn').style.display='none'; });
+          fs.mkdirSync('frames', { recursive: true });
+          for (let i = 0; i < 180; i++) {
+            const data = await page.evaluate(() => document.getElementById('sceneCanvas').toDataURL('image/png').split(',')[1]);
+            fs.writeFileSync('frames/' + String(i).padStart(4,'0') + '.png', Buffer.from(data, 'base64'));
+            await page.waitForTimeout(33);
+          }
+          await browser.close();
+          JS
+          node render.mjs
+          ffmpeg -y -framerate 30 -i frames/%04d.png -c:v libx264 -pix_fmt yuv420p -r 30 walk.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height -of default=noprint_wrappers=1 walk.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: walk
+          path: walk.mp4
