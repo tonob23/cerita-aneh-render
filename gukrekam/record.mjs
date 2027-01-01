@@ -62,6 +62,18 @@ try {
     const chooser = await chooserPromise;
     if (chooser) { await chooser.setFiles('/tmp/guk-guk-character.zip'); log('zip dipilih via', tab); return true; }
     log('filechooser tidak muncul tab', tab, 'clicked=', clicked);
+    const html = await page.evaluate(() => {
+      const inputs = [...document.querySelectorAll('input')].map(i => i.type + ':' + (i.accept || '') + ':' + (i.placeholder || ''));
+      const body = document.body.innerHTML;
+      const i = body.indexOf('Load');
+      return { inputs, sekitar: body.slice(Math.max(0, i - 800), i + 2500) };
+    });
+    log('HTML sesudah Load', tab, JSON.stringify(html).slice(0, 3500));
+    const fileInputs = page.locator('input[type=file]');
+    log('jumlah input file', await fileInputs.count());
+    for (let k = 0; k < await fileInputs.count(); k++) {
+      try { await fileInputs.nth(k).setInputFiles('/tmp/guk-guk-character.zip'); log('zip via input file ke', k); await page.waitForTimeout(3000); return true; } catch (e) { log('input file gagal', k, e.message.slice(0, 120)); }
+    }
     return false;
   }
   let terimpor = await cobaImpor('Accessories');
