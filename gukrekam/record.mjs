@@ -79,14 +79,20 @@ try {
   let terimpor = await cobaImpor('Accessories');
   if (!terimpor) terimpor = await cobaImpor('Characters');
   log('terimpor=', terimpor);
-  // aktifkan template guk bila sudah terdaftar di dropdown
+  // aktifkan template guk: cari select yang punya opsi installed:guk
   try {
-    const sel = page.locator('select').first();
-    const opts = await sel.locator('option').allTextContents();
-    log('opsi template', JSON.stringify(opts));
-    await sel.selectOption({ label: 'guk' });
-    log('template guk dipilih');
-    await page.waitForTimeout(4000);
+    const hasil = await page.evaluate(() => {
+      const sels = [...document.querySelectorAll('select')];
+      const info = sels.map(sel => [...sel.options].map(o => o.value + '=' + o.text));
+      const target = sels.find(sel => [...sel.options].some(o => o.value === 'installed:guk'));
+      if (!target) return { info, dipilih: false };
+      target.value = 'installed:guk';
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+      return { info, dipilih: true };
+    });
+    log('select template', JSON.stringify(hasil).slice(0, 800));
+    await page.waitForTimeout(5000);
   } catch (e) { log('pilih template guk gagal', e.message.slice(0, 150)); }
   await page.screenshot({ path: 'shot-4b-template-guk.png' });
   await dump('sesudah pilih template');
