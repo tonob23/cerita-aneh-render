@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animasi 2D Walk Cycle - 1080x1920</title>
+    <!-- Tailwind CSS untuk antarmuka kontrol minimalis yang responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Wrapper menjaga rasio aspek 9:16 (1080x1920) secara responsif fit di layar manapun */
+        #canvas-container {
+            aspect-ratio: 9 / 16;
+            max-height: 96vh;
+            max-width: 96vw;
+            height: 96vh;
+            width: auto;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+        }
+
+        @media (max-aspect-ratio: 9/16) {
+            #canvas-container {
+                width: 94vw;
+                height: auto;
+            }
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 1.25rem;
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative">
+
+    <!-- Container Utama 9:16 -->
+    <div id="canvas-container" class="relative rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center">
+        <!-- Resolusi Internal Eksak 1080 x 1920 -->
+        <canvas id="sceneCanvas" width="1080" height="1920"></canvas>
+
+        <!-- Indikator Status Export / Rekaman -->
+        <div id="recIndicator" class="hidden absolute top-4 left-4 bg-red-600/90 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide flex items-center gap-2 shadow-lg z-30">
+            <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+            <span id="recText">MEREKAM WEBM...</span>
+        </div>
+
+        <!-- Notifikasi Toast Pengganti Alert -->
+        <div id="toastMsg" class="opacity-0 pointer-events-none transition-opacity duration-300 absolute top-14 left-1/2 -translate-x-1/2 bg-slate-900/90 border border-white/15 backdrop-blur-md text-white px-4 py-2 rounded-xl text-xs font-medium shadow-xl z-40 text-center whitespace-nowrap">
+            Pesan status
+        </div>
+
+        <!-- Tombol Toggle Sembunyikan/Tampilkan HUD -->
+        <button id="toggleHudBtn" title="Sembunyikan / Tampilkan Kontrol" class="absolute top-4 right-4 z-30 bg-slate-950/60 hover:bg-slate-900/90 text-white/90 hover:text-white border border-white/15 backdrop-blur-md p-2.5 rounded-xl transition-all shadow-lg active:scale-95">
+            <svg id="eyeOpenIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg id="eyeClosedIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+        </button>
+
+        <!-- Panel Kontrol Interaktif Minimalis -->
+        <div id="hudPanel" class="transition-all duration-300 absolute bottom-4 left-4 right-4 bg-slate-950/75 hover:bg-slate-950/85 backdrop-blur-xl border border-white/15 rounded-2xl p-3.5 text-white shadow-2xl z-20 flex flex-col gap-3">
+            
+            <!-- Baris 1: Play/Pause & Suasana (Siang / Senja / Malam) -->
+            <div class="flex items-center justify-between gap-2">
+                <button id="playPauseBtn" class="flex items-center justify-center gap-1.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-md">
+                    <span id="playIcon">❚❚</span>
+                    <span id="playText">Jeda</span>
+                </button>
+
+                <!-- Pilihan Suasana -->
+                <div class="flex bg-white/10 p-1 rounded-xl border border-white/10">
+                    <button data-theme="day" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-medium transition bg-white text-slate-900 shadow">Siang</button>
+                    <button data-theme="sunset" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-white/80 hover:text-white">Senja</button>
+                    <button data-theme="night" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-white/80 hover:text-white">Malam</button>
+                </div>
+            </div>
+
+            <!-- Baris 2: Slider Kecepatan Langkah (Otomatis Sinkron Tanah - Anti Selip) -->
+            <div class="flex items-center gap-3 bg-white/5 px-3 py-2 rounded-xl border border-white/5">
+                <span class="text-[11px] font-medium text-slate-300 whitespace-nowrap">Kecepatan</span>
+                <input id="speedSlider" type="range" min="0.4" max="2.2" step="0.1" value="1.0" class="w-full">
+                <span id="speedValue" class="text-xs font-bold text-sky-400 w-9 text-right">1.0x</span>
+            </div>
+
+            <!-- Baris 3: Tombol Export (Rekam Video WebM & Unduh Frame PNG) -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="recordWebmBtn" class="flex items-center justify-center gap-1.5 bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-semibold py-2 px-3 rounded-xl transition active:scale-95 border border-rose-400/30">
+                    <span class="w-2 h-2 rounded-full bg-white"></span>
+                    <span id="recordBtnLabel">Rekam Video (WebM)</span>
+                </button>
+                <button id="exportPngBtn" class="flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold py-2 px-3 rounded-xl transition active:scale-95 border border-white/15">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Simpan PNG 1080p</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * ENGINE ANIMASI 2D WALK CYCLE (1080x1920) DENGAN KINEMATIKA SENDI & PARALLAX
+ * ============================================================================
+ * Fitur Utama:
+ * 1. Resolusi kanvas internal presisi 1080 x 1920 piksel (9:16 vertikal).
+ * 2. Hierarki sendi karakter lengkap:
+ *    Pelvis (Pinggul) -> Torso -> Leher -> Kepala (rambut & syal dinamis)
+ *    Pelvis -> Paha -> Betis -> Telapak Kaki (depan & belakang)
+ *    Bahu -> Lengan Atas -> Lengan Bawah -> Tangan (depan & belakang)
+ * 3. Perhitungan kecepatan tanah (Ground Velocity) otomatis berdasarkan panjang
+ *    langkah aktual kaki tumpuan sehingga telapak kaki terkunci di trotoar
+ *    tanpa efek meluncur/selip (Zero Foot Sliding).
+ * 4. 5 Lapisan Parallax Dunia: Langit/Benda Langit, Awan, Pegunungan & Kota Jauh,
+ *    Pepohonan & Tiang Lampu Tengah, serta Trotoar & Rumput Depan.
+ */
+
+(() => {
+    const canvas = document.getElementById('sceneCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    // Dimensi Internal Canvas
+    const W = 1080;
+    const H = 1920;
+    const GROUND_Y = 1520; // Posisi permukaan trotoar tempat telapak kaki menapak
+
+    // State Aplikasi
+    const state = {
+        isPlaying: true,
+        speedMultiplier: 1.0,
+        theme: 'day', // 'day' | 'sunset' | 'night'
+        walkPhase: 0, // Fase siklus jalan dalam radian (0 -> 2*PI = 1 siklus penuh 2 langkah)
+        worldScroll: 0, // Jarak tempuh horizontal dalam piksel
+        cloudScroll: 0,
+        windTime: 0,
+        lastTimestamp: 0,
+        isRecording: false,
+        mediaRecorder: null,
+        recordedChunks: []
+    };
+
+    // Palet Warna Berdasarkan Suasana Waktu
+    const THEMES = {
+        day: {
+            skyTop: '#2563eb',
+            skyMid: '#60a5fa',
+            skyBottom: '#dbeafe',
+            celestialColor: '#fef08a',
+            celestialGlow: 'rgba(254, 240, 138, 0.35)',
+            celestialY: 340,
+            cloudMain: '#ffffff',
+            cloudShadow: '#cbd5e1',
+            farMountain: '#6488b8',
+            midCity: '#476996',
+            midCityWindow: 'rgba(255, 255, 255, 0.25)',
+            treeFoliageDark: '#15803d',
+            treeFoliageLight: '#22c55e',
+            treeTrunk: '#5c4033',
+            lampGlow: 0.0,
+            sidewalkTop: '#94a3b8',
+            sidewalkFront: '#64748b',
+            sidewalkLine: '#475569',
+            roadColor: '#334155',
+            grassColor: '#16a34a',
+            ambientTint: 'rgba(255, 255, 255, 0)',
+            charShadow: 'rgba(15, 23, 42, 0.28)'
+        },
+        sunset: {
+            skyTop: '#311042',
+            skyMid: '#c2410c',
+            skyBottom: '#fdba74',
+            celestialColor: '#fed7aa',
+            celestialGlow: 'rgba(251, 146, 60, 0.45)',
+            celestialY: 780,
+            cloudMain: '#fed7aa',
+            cloudShadow: '#ea580c',
+            farMountain: '#582c4d',
+            midCity: '#3b1d36',
+            midCityWindow: 'rgba(253, 186, 116, 0.4)',
+            treeFoliageDark: '#3f2e3e',
+            treeFoliageLight: '#7c2d12',
+            treeTrunk: '#2a181d',
+            lampGlow: 0.45,
+            sidewalkTop: '#785a62',
+            sidewalkFront: '#4a353b',
+            sidewalkLine: '#362429',
+            roadColor: '#271c24',
+            grassColor: '#4d382d',
+            ambientTint: 'rgba(249, 115, 22, 0.14)',
+            charShadow: 'rgba(28, 10, 20, 0.36)'
+        },
+        night: {
+            skyTop: '#020617',
+            skyMid: '#0f172a',
+            skyBottom: '#1e293b',
+            celestialColor: '#f8fafc',
+            celestialGlow: 'rgba(226, 232, 240, 0.25)',
+            celestialY: 310,
+            cloudMain: '#334155',
+            cloudShadow: '#1e293b',
+            farMountain: '#162033',
+            midCity: '#0b1120',
+            midCityWindow: 'rgba(250, 204, 21, 0.65)',
+            treeFoliageDark: '#062c22',
+            treeFoliageLight: '#0f4c3a',
+            treeTrunk: '#1c1917',
+            lampGlow: 1.0,
+            sidewalkTop: '#334155',
+            sidewalkFront: '#1e293b',
+            sidewalkLine: '#0f172a',
+            roadColor: '#090d16',
+            grassColor: '#064e3b',
+            ambientTint: 'rgba(15, 23, 42, 0.32)',
+            charShadow: 'rgba(2, 6, 23, 0.5)'
+        }
+    };
+
+    // Proporsi Anatomi Karakter (dalam piksel pada kanvas 1080x1920)
+    const RIG = {
+        hipBaseY: 1125,     // Tinggi dasar sendi pinggul dari atas layar
+        torsoLen: 215,      // Panjang tulang punggung (pinggul ke bahu)
+        neckLen: 36,        // Panjang leher
+        headRadius: 68,     // Ukuran kepala
+        thighLen: 195,      // Panjang paha (pinggul ke lutut)
+        shinLen: 185,       // Panjang betis (lutut ke pergelangan kaki)
+        ankleHeight: 28,    // Tinggi pergelangan kaki ke telapak sepatu
+        footLen: 82,        // Panjang sepatu
+        upperArmLen: 155,   // Panjang lengan atas (bahu ke siku)
+        foreArmLen: 145     // Panjang lengan bawah (siku ke pergelangan tangan)
+    };
+
+    // Inisialisasi Elemen Latar Belakang Prosedural
+    const clouds = Array.from({ length: 7 }, (_, i) => ({
+        x: i * 320 + Math.random() * 120,
+        y: 180 + (i % 3) * 145 + Math.random() * 40,
+        scale: 0.75 + (i % 4) * 0.22,
+        speedFactor: 0.08 + (i % 3) * 0.03
+    }));
+
+    const stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * 880,
+        size: 1.5 + Math.random() * 2.5,
+        twinkleOffset: Math.random() * Math.PI * 2
+    }));
+
+    const farBuildings = Array.from({ length: 16 }, (_, i) => ({
+        width: 110 + (i % 4) * 45,
+        height: 220 + ((i * 73) % 260),
+        windows: (i % 3) + 2
+    }));
+
+    const streetProps = Array.from({ length: 8 }, (_, i) => ({
+        type: i % 2 === 0 ? 'tree' : 'lamp',
+        variant: i % 3,
+        spacing: 420
+    }));
+
+    // ========================================================================
+    // FUNGSI KINEMATIKA SENDI KAKI & TANGAN (REALISTIC WALK CYCLE)
+    // ========================================================================
+    /**
+     * Menghitung sudut sendi dan posisi telapak kaki untuk satu tungkai pada fase tertentu.
+     * Menggunakan kurva harmonik biomekanik sehingga fase menapak (stance) dan
+     * mengayun (swing) terasa berbobot dan tidak kaku.
+     */
+    function computeLegPose(phase) {
+        // Sudut paha (0 = lurus ke bawah, + = ayun ke depan, - = dorong ke belakang)
+        const thighSwing = Math.sin(phase) * 0.56 + 0.04;
+
+        // Tekukan lutut (selalu >= 0, menekuk tajam saat fase kaki diangkat ke depan)
+        // Puncak tekukan lutut terjadi tepat setelah kaki lepas dari tanah (toe-off)
+        const swingLift = Math.max(0, -Math.cos(phase - 0.35));
+        const stanceFlex = Math.max(0, Math.sin(phase + 0.4)) * 0.14;
+        const kneeBend = Math.pow(swingLift, 1.35) * 1.15 + stanceFlex;
+
+        // Sudut global betis terhadap vertikal
+        const shinAngle = thighSwing - kneeBend;
+
+        // Sudut pergelangan kaki (telapak rata saat menapak, tumit naik saat dorong, ujung kaki terangkat saat ayun)
+        let footAngle = 0;
+        const cosP = Math.cos(phase);
+        if (cosP > 0) {
+            // Fase menapak di tanah: telapak berusaha tetap datar terhadap trotoar
+            footAngle = -shinAngle * 0.15 + Math.sin(phase) * 0.08;
+        } else {
+            // Fase melayang di udara: pergelangan kaki rileks/terangkat agar ujung sepatu tidak tersandung
+            footAngle = -0.22 * Math.sin(phase);
+        }
+
+        // Hitung posisi relatif dari pinggul (0,0) ke pergelangan kaki
+        const kneeX = Math.sin(thighSwing) * RIG.thighLen;
+        const kneeY = Math.cos(thighSwing) * RIG.thighLen;
+
+        const ankleX = kneeX + Math.sin(shinAngle) * RIG.shinLen;
+        const ankleY = kneeY + Math.cos(shinAngle) * RIG.shinLen;
+
+        // Titik terbawah sepatu relatif terhadap pinggul
+        const soleBottomY = ankleY + Math.cos(footAngle) * RIG.ankleHeight + Math.max(0, Math.sin(footAngle)) * (RIG.footLen * 0.65);
+
+        return {
+            thighAngle: thighSwing,
+            shinAngle,
+            footAngle,
+            kneeX,
+            kneeY,
+            ankleX,
+            ankleY,
+            soleBottomY
+        };
+    }
+
+    /**
+     * Menghitung sudut ayunan lengan (berlawanan fase dengan kaki di sisi yang sama).
+     */
+    function computeArmPose(oppositeLegPhase) {
+        // Lengan berayun berlawanan dengan kaki (kontralateral)
+        const shoulderAngle = Math.sin(oppositeLegPhase) * 0.52 - 0.03;
+
+        // Siku selalu sedikit tertekuk (sekitar 20 derajat) dan menekuk lebih dalam saat ayun ke depan
+        const forwardSwing = Math.max(0, Math.sin(oppositeLegPhase));
+        const elbowBend = 0.28 + forwardSwing * 0.48;
+
+        // Lengan bawah menekuk ke depan (+ sudut)
+        const forearmAngle = shoulderAngle + elbowBend;
+
+        return { shoulderAngle, forearmAngle };
+    }
+
+    // ========================================================================
+    // UPDATE LOGIKA & SINKRONISASI ANTI-SELIP (NO FOOT SLIDING)
+    // ========================================================================
+    function update(dt) {
+        if (!state.isPlaying) return;
+
+        // Kecepatan dasar siklus jalan: ~1.55 siklus penuh (3.1 langkah) per detik pada 1.0x
+        const angularVel = 9.4 * state.speedMultiplier;
+        const prevPhase = state.walkPhase;
+        state.walkPhase = (state.walkPhase + angularVel * dt) % (Math.PI * 2);
+        state.windTime += dt * (2.5 + state.speedMultiplier);
+
+        // Hitung posisi kaki kanan & kiri pada frame sebelumnya dan saat ini
+        // untuk mengukur pergeseran horizontal aktual kaki yang sedang menapak di tanah!
+        const prevRight = computeLegPose(prevPhase);
+        const currRight = computeLegPose(state.walkPhase);
+
+        const prevLeft = computeLegPose(prevPhase + Math.PI);
+        const currLeft = computeLegPose(state.walkPhase + Math.PI);
+
+        // Kaki mana yang posisinya lebih rendah (menapak di tanah)?
+        const rightIsSupport = currRight.soleBottomY >= currLeft.soleBottomY;
+        let footDeltaX = 0;
+
+        if (rightIsSupport) {
+            // Saat kaki menapak, kaki bergerak ke belakang relatif terhadap pinggul (curr.ankleX < prev.ankleX)
+            footDeltaX = prevRight.ankleX - currRight.ankleX;
+        } else {
+            footDeltaX = prevLeft.ankleX - currLeft.ankleX;
+        }
+
+        // Jika terjadi transisi pergantian kaki di antara frame, pastikan delta tetap positif & mulus
+        if (footDeltaX < 0 || footDeltaX > 120) {
+            footDeltaX = 345 * state.speedMultiplier * dt;
+        }
+
+        // Gerakkan dunia latar depan tepat sebesar pergeseran kaki tumpuan -> ZERO FOOT SLIDING!
+        state.worldScroll += footDeltaX;
+        state.cloudScroll += (28 * state.speedMultiplier + footDeltaX * 0.05) * dt;
+    }
+
+    // ========================================================================
+    // FUNGSI MENGGAMBAR LATAR BELAKANG BERLAPIS (MULTI-LAYER PARALLAX)
+    // ========================================================================
+    function drawBackground() {
+        const theme = THEMES[state.theme];
+
+        // 1. Gradien Langit
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        skyGrad.addColorStop(0, theme.skyTop);
+        skyGrad.addColorStop(0.55, theme.skyMid);
+        skyGrad.addColorStop(1, theme.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, GROUND_Y);
+
+        // Bintang saat malam atau senja atas
+        if (state.theme === 'night' || state.theme === 'sunset') {
+            const starAlphaBase = state.theme === 'night' ? 0.85 : 0.25;
+            stars.forEach(s => {
+                const alpha = starAlphaBase * (0.5 + 0.5 * Math.sin(state.windTime * 1.5 + s.twinkleOffset));
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Matahari / Bulan & Cahaya Atmosfer
+        const sunX = 780;
+        const sunY = theme.celestialY;
+        const glowGrad = ctx.createRadialGradient(sunX, sunY, 30, sunX, sunY, 340);
+        glowGrad.addColorStop(0, theme.celestialGlow);
+        glowGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 340, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = theme.celestialColor;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, state.theme === 'night' ? 58 : 78, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Lapisan Awan Parallax Lambat
+        clouds.forEach(c => {
+            const totalW = W + 450;
+            const cx = ((c.x - state.cloudScroll * c.speedFactor * 8) % totalW + totalW) % totalW - 220;
+            drawCloud(cx, c.y, c.scale, theme.cloudMain, theme.cloudShadow);
+        });
+
+        // 3. Lapisan Pegunungan Jauh (Parallax 0.12x)
+        drawMountainRange(state.worldScroll * 0.12, theme.farMountain);
+
+        // 4. Lapisan Siluet Kota / Gedung Kejauhan (Parallax 0.28x)
+        drawCitySkyline(state.worldScroll * 0.28, theme.midCity, theme.midCityWindow);
+
+        // 5. Lapisan Pepohonan & Tiang Lampu Jalan Tengah (Parallax 0.65x)
+        drawMidgroundStreetProps(state.worldScroll * 0.65, theme);
+
+        // 6. Lapisan Tanah, Rumput Pinggir, Trotoar & Jalan Raya (Parallax 1.0x - Sinkron Kaki!)
+        drawForegroundGround(state.worldScroll, theme);
+    }
+
+    function drawCloud(x, y, scale, mainColor, shadowColor) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Bayangan bawah awan
+        ctx.fillStyle = shadowColor;
+        ctx.beginPath();
+        ctx.roundRect(-110, 12, 220, 46, 23);
+        ctx.fill();
+
+        // Badan awan lembut
+        ctx.fillStyle = mainColor;
+        ctx.beginPath();
+        ctx.arc(-60, 10, 42, 0, Math.PI * 2);
+        ctx.arc(-10, -14, 56, 0, Math.PI * 2);
+        ctx.arc(52, 4, 46, 0, Math.PI * 2);
+        ctx.roundRect(-105, 8, 210, 44, 22);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawMountainRange(scroll, color) {
+        const segmentW = 540;
+        const offset = scroll % segmentW;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(-segmentW, GROUND_Y);
+
+        for (let x = -segmentW - offset; x <= W + segmentW; x += segmentW) {
+            ctx.lineTo(x + segmentW * 0.25, GROUND_Y - 410);
+            ctx.lineTo(x + segmentW * 0.52, GROUND_Y - 270);
+            ctx.lineTo(x + segmentW * 0.80, GROUND_Y - 480);
+            ctx.lineTo(x + segmentW, GROUND_Y - 240);
+        }
+
+        ctx.lineTo(W + segmentW, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawCitySkyline(scroll, buildingColor, windowColor) {
+        let totalPatternW = 0;
+        farBuildings.forEach(b => totalPatternW += b.width + 18);
+
+        const baseOffset = scroll % totalPatternW;
+        let currentX = -baseOffset - totalPatternW;
+
+        while (currentX < W + totalPatternW) {
+            for (let i = 0; i < farBuildings.length; i++) {
+                const b = farBuildings[i];
+                const bx = currentX;
+                const by = GROUND_Y - b.height;
+
+                if (bx + b.width > -50 && bx < W + 50) {
+                    ctx.fillStyle = buildingColor;
+                    ctx.beginPath();
+                    ctx.roundRect(bx, by, b.width, b.height, [10, 10, 0, 0]);
+                    ctx.fill();
+
+                    // Jendela kecil menyala saat senja/malam
+                    ctx.fillStyle = windowColor;
+                    const cols = b.windows;
+                    const padX = (b.width - cols * 16) / (cols + 1);
+                    for (let wy = by + 26; wy < GROUND_Y - 60; wy += 36) {
+                        for (let c = 0; c < cols; c++) {
+                            if ((i + wy + c) % 3 !== 0) {
+                                ctx.fillRect(bx + padX + c * (16 + padX), wy, 14, 20);
+                            }
+                        }
+                    }
+                }
+                currentX += b.width + 18;
+            }
+        }
+    }
+
+    function drawMidgroundStreetProps(scroll, theme) {
+        const spacing = 460;
+        const totalPatternW = spacing * streetProps.length;
+        const offset = scroll % totalPatternW;
+
+        for (let rep = -1; rep <= 1; rep++) {
+            for (let i = 0; i < streetProps.length; i++) {
+                const prop = streetProps[i];
+                const px = rep * totalPatternW + i * spacing - offset;
+                if (px < -250 || px > W + 250) continue;
+
+                if (prop.type === 'tree') {
+                    drawTree(px, GROUND_Y, prop.variant, theme);
+                } else {
+                    drawStreetLamp(px, GROUND_Y, theme);
+                }
+            }
+        }
+    }
+
+    function drawTree(x, groundY, variant, theme) {
+        const scale = 0.92 + variant * 0.14;
+        const sway = Math.sin(state.windTime + x * 0.01) * 6;
+
+        ctx.save();
+        ctx.translate(x, groundY);
+        ctx.scale(scale, scale);
+
+        // Batang pohon
+        ctx.fillStyle = theme.treeTrunk;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.lineTo(-10, -250);
+        ctx.lineTo(12, -250);
+        ctx.lineTo(22, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dahan kecil
+        ctx.strokeStyle = theme.treeTrunk;
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -165);
+        ctx.lineTo(-55, -225);
+        ctx.moveTo(4, -190);
+        ctx.lineTo(60, -245);
+        ctx.stroke();
+
+        // Tajuk daun berlapis (bergerak halus tertiup angin)
+        ctx.fillStyle = theme.treeFoliageDark;
+        ctx.beginPath();
+        ctx.arc(-52 + sway * 0.6, -260, 74, 0, Math.PI * 2);
+        ctx.arc(56 + sway * 0.6, -255, 70, 0, Math.PI * 2);
+        ctx.arc(2 + sway, -325, 92, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = theme.treeFoliageLight;
+        ctx.beginPath();
+        ctx.arc(-28 + sway * 0.8, -285, 62, 0, Math.PI * 2);
+        ctx.arc(34 + sway * 0.8, -280, 58, 0, Math.PI * 2);
+        ctx.arc(0 + sway * 1.1, -345, 72, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawStreetLamp(x, groundY, theme) {
+        ctx.save();
+        ctx.translate(x, groundY);
+
+        // Tiang besi klasik
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(-12, -28, 24, 28, 4);
+        ctx.fill();
+
+        ctx.fillRect(-5, -460, 10, 440);
+
+        // Lengan lampu melengkung
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(0, -455);
+        ctx.quadraticCurveTo(0, -495, 58, -485);
+        ctx.stroke();
+
+        // Rumah lampu
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(44, -485);
+        ctx.lineTo(72, -485);
+        ctx.lineTo(66, -462);
+        ctx.lineTo(50, -462);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bohlam & Kerucut Cahaya saat Senja/Malam
+        ctx.fillStyle = theme.lampGlow > 0 ? '#fef08a' : '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(58, -460, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (theme.lampGlow > 0) {
+            const coneGrad = ctx.createLinearGradient(58, -460, 58, 0);
+            coneGrad.addColorStop(0, `rgba(254, 240, 138, ${0.42 * theme.lampGlow})`);
+            coneGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = coneGrad;
+            ctx.beginPath();
+            ctx.moveTo(46, -460);
+            ctx.lineTo(70, -460);
+            ctx.lineTo(210, 0);
+            ctx.lineTo(-95, 0);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawForegroundGround(scroll, theme) {
+        // Semak rumput tepi belakang trotoar (sinkron 1.0x dengan tanah)
+        const tuftStep = 90;
+        const tuftOffset = scroll % tuftStep;
+        ctx.fillStyle = theme.grassColor;
+        for (let gx = -tuftStep - tuftOffset; gx < W + tuftStep; gx += tuftStep) {
+            ctx.beginPath();
+            ctx.arc(gx + 20, GROUND_Y, 26, Math.PI, 0);
+            ctx.arc(gx + 48, GROUND_Y, 34, Math.PI, 0);
+            ctx.arc(gx + 76, GROUND_Y, 22, Math.PI, 0);
+            ctx.fill();
+        }
+
+        // Permukaan Trotoar Utama (tempat karakter menapak)
+        ctx.fillStyle = theme.sidewalkTop;
+        ctx.fillRect(0, GROUND_Y, W, 68);
+
+        // Garis sambungan ubin trotoar ( bergerak 1:1 dengan kaki sehingga terlihat menapak nyata )
+        const tileW = 180;
+        const tileOffset = scroll % tileW;
+        ctx.strokeStyle = theme.sidewalkLine;
+        ctx.lineWidth = 4;
+        for (let tx = -tileW - tileOffset; tx < W + tileW; tx += tileW) {
+            ctx.beginPath();
+            ctx.moveTo(tx + 28, GROUND_Y);
+            ctx.lineTo(tx, GROUND_Y + 68);
+            ctx.stroke();
+
+            // Detail kerikil / tekstur kecil di trotoar
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+            ctx.beginPath();
+            ctx.arc(tx + 75, GROUND_Y + 26, 4, 0, Math.PI * 2);
+            ctx.arc(tx + 125, GROUND_Y + 46, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Bibir Trotoar (Kerb)
+        ctx.fillStyle = theme.sidewalkFront;
+        ctx.fillRect(0, GROUND_Y + 68, W, 38);
+
+        for (let tx = -tileW - tileOffset; tx < W + tileW; tx += tileW) {
+            ctx.beginPath();
+            ctx.moveTo(tx, GROUND_Y + 68);
+            ctx.lineTo(tx, GROUND_Y + 106);
+            ctx.stroke();
+        }
+
+        // Aspal Jalan Raya di Bawah Trotoar (mengisi hingga 1920px)
+        ctx.fillStyle = theme.roadColor;
+        ctx.fillRect(0, GROUND_Y + 106, W, H - (GROUND_Y + 106));
+
+        // Marka Jalan Putus-putus di Latar Depan
+        const dashCycle = 340;
+        const dashOffset = scroll % dashCycle;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        for (let dx = -dashCycle - dashOffset; dx < W + dashCycle; dx += dashCycle) {
+            ctx.beginPath();
+            ctx.roundRect(dx, GROUND_Y + 225, 170, 22, 8);
+            ctx.fill();
+        }
+    }
+
+    // ========================================================================
+    // MENGGAMBAR KARAKTER 2D DENGAN ARTIKULASI SENDI PENUH
+    // ========================================================================
+    function drawCharacter() {
+        const theme = THEMES[state.theme];
+        const charX = W * 0.48; // Posisi horizontal karakter sedikit di tengah-kiri agar pandangan luas ke depan
+
+        // 1. Hitung Pose Kedua Kaki (Kanan = Depan, Kiri = Belakang)
+        const rightLeg = computeLegPose(state.walkPhase);
+        const leftLeg = computeLegPose(state.walkPhase + Math.PI);
+
+        // 2. Pantulan Vertikal Tubuh (Vertical Bobbing) & Grounding Otomatis
+        // Pinggul turun saat kaki melebar (double support) dan naik saat melewati titik tengah (mid-stance).
+        // Dengan mengunci titik terbawah kaki tumpuan ke GROUND_Y + 26, kaki selalu menempel lantai!
+        const lowestFootRelY = Math.max(rightLeg.soleBottomY, leftLeg.soleBottomY);
+        const groundContactY = GROUND_Y + 26;
+        const hipY = groundContactY - lowestFootRelY;
+
+        // Gerakan pinggul maju-mundur halus serta kemiringan torso dinamis
+        const hipSwayX = Math.cos(state.walkPhase * 2) * 5;
+        const hipX = charX + hipSwayX;
+
+        // Torso condong ke depan secara alami (~7 derajat) + sedikit anggukan ritmis
+        const torsoLean = 0.12 + Math.sin(state.walkPhase * 2) * 0.025;
+
+        // Hitung posisi sendi Bahu dari Pinggul
+        const shoulderX = hipX + Math.sin(torsoLean) * RIG.torsoLen;
+        const shoulderY = hipY - Math.cos(torsoLean) * RIG.torsoLen;
+
+        // Kepala mengangguk natural dengan sedikit keterlambatan fase (follow-through)
+        const headNod = Math.sin(state.walkPhase * 2 - 0.55) * 0.065 + 0.03;
+        const neckX = shoulderX + Math.sin(torsoLean * 0.8) * RIG.neckLen;
+        const neckY = shoulderY - Math.cos(torsoLean * 0.8) * RIG.neckLen;
+
+        // Pose Lengan (Lengan Kiri berlawanan Kaki Kiri -> sinkron dengan Kaki Kanan)
+        const leftArm = computeArmPose(state.walkPhase);
+        const rightArm = computeArmPose(state.walkPhase + Math.PI);
+
+        // --------------------------------------------------------------------
+        // A. BAYANGAN KARAKTER DI TROTOAR (Menyesuaikan Lebar Langkah & Pantulan)
+        // --------------------------------------------------------------------
+        const strideSpread = Math.abs(rightLeg.ankleX - leftLeg.ankleX);
+        const shadowRx = 82 + strideSpread * 0.28;
+        const shadowRy = 18;
+        ctx.fillStyle = theme.charShadow;
+        ctx.beginPath();
+        ctx.ellipse(charX + 6, groundContactY + 2, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --------------------------------------------------------------------
+        // B. LAYER BELAKANG: LENGAN KIRI & KAKI KIRI (Warna sedikit lebih gelap untuk kedalaman 3D)
+        // --------------------------------------------------------------------
+        drawArm(shoulderX + 6, shoulderY + 12, leftArm, true);
+        drawLeg(hipX + 8, hipY, leftLeg, true);
+
+        // --------------------------------------------------------------------
+        // C. LAYER TENGAH: TORSO, TAS SELEMPANG, SYAL & KEPALA
+        // --------------------------------------------------------------------
+        drawTorsoAndHead(hipX, hipY, shoulderX, shoulderY, neckX, neckY, torsoLean, headNod);
+
+        // --------------------------------------------------------------------
+        // D. LAYER DEPAN: KAKI KANAN & LENGAN KANAN
+        // --------------------------------------------------------------------
+        drawLeg(hipX - 4, hipY, rightLeg, false);
+        drawArm(shoulderX - 6, shoulderY + 14, rightArm, false);
+    }
+
+    function drawLeg(hipX, hipY, pose, isBack) {
+        const kneeX = hipX + pose.kneeX;
+        const kneeY = hipY + pose.kneeY;
+        const ankleX = hipX + pose.ankleX;
+        const ankleY = hipY + pose.ankleY;
+
+        // Warna celana & sepatu (sisi belakang diberi shading lebih gelap agar dimensi jelas)
+        const pantsColor = isBack ? '#1e293b' : '#334155';
+        const pantsHighlight = isBack ? '#273549' : '#475569';
+        const shoeMain = isBack ? '#d97706' : '#f59e0b';
+        const shoeSole = isBack ? '#cbd5e1' : '#f8fafc';
+
+        // 1. Paha (Thigh)
+        drawLimbSegment(hipX, hipY, kneeX, kneeY, 31, 24, pantsColor);
+
+        // Sendi Lutut membulat
+        ctx.fillStyle = pantsHighlight;
+        ctx.beginPath();
+        ctx.arc(kneeX, kneeY, 23, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Betis (Shin)
+        drawLimbSegment(kneeX, kneeY, ankleX, ankleY, 23, 16, pantsColor);
+
+        // Lipatan ujung celana (cuff)
+        ctx.save();
+        ctx.translate(ankleX, ankleY);
+        ctx.rotate(-pose.shinAngle);
+        ctx.fillStyle = pantsHighlight;
+        ctx.beginPath();
+        ctx.roundRect(-18, -14, 36, 16, 6);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Telapak Kaki & Sepatu Sneaker Berartikulasi
+        ctx.save();
+        ctx.translate(ankleX, ankleY);
+        ctx.rotate(pose.footAngle);
+
+        // Sol putih sepatu
+        ctx.fillStyle = shoeSole;
+        ctx.beginPath();
+        ctx.roundRect(-24, RIG.ankleHeight - 10, RIG.footLen, 12, [4, 6, 6, 4]);
+        ctx.fill();
+
+        // Badan sepatu
+        ctx.fillStyle = shoeMain;
+        ctx.beginPath();
+        ctx.moveTo(-22, RIG.ankleHeight - 10);
+        ctx.lineTo(-20, -4);
+        ctx.quadraticCurveTo(0, -8, 16, 4);
+        ctx.quadraticCurveTo(RIG.footLen - 22, 6, RIG.footLen - 24, RIG.ankleHeight - 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tali sepatu detail
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(14, 3);
+        ctx.lineTo(22, 0);
+        ctx.moveTo(24, 7);
+        ctx.lineTo(32, 4);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function drawArm(shoulderX, shoulderY, pose, isBack) {
+        const elbowX = shoulderX + Math.sin(pose.shoulderAngle) * RIG.upperArmLen;
+        const elbowY = shoulderY + Math.cos(pose.shoulderAngle) * RIG.upperArmLen;
+
+        const wristX = elbowX + Math.sin(pose.forearmAngle) * RIG.foreArmLen;
+        const wristY = elbowY + Math.cos(pose.forearmAngle) * RIG.foreArmLen;
+
+        const sleeveColor = isBack ? '#0284c7' : '#0ea5e9';
+        const skinColor = isBack ? '#d99b78' : '#f1b894';
+
+        // 1. Lengan Atas (Jaket)
+        drawLimbSegment(shoulderX, shoulderY, elbowX, elbowY, 24, 19, sleeveColor);
+
+        // Sendi Siku
+        ctx.fillStyle = sleeveColor;
+        ctx.beginPath();
+        ctx.arc(elbowX, elbowY, 18.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Lengan Bawah (Manset jaket + lengan)
+        drawLimbSegment(elbowX, elbowY, wristX, wristY, 18, 14, sleeveColor);
+
+        // 3. Telapak Tangan Rileks
+        ctx.save();
+        ctx.translate(wristX, wristY);
+        ctx.rotate(-pose.forearmAngle);
+        ctx.fillStyle = skinColor;
+        ctx.beginPath();
+        ctx.roundRect(-12, -2, 24, 30, 11);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawTorsoAndHead(hipX, hipY, shoulderX, shoulderY, neckX, neckY, torsoLean, headNod) {
+        // 1. Leher
+        drawLimbSegment(shoulderX, shoulderY, neckX, neckY, 18, 16, '#e0a382');
+
+        // 2. Torso / Jaket Kasual Berlapis
+        ctx.save();
+        ctx.translate(hipX, hipY);
+        ctx.rotate(torsoLean);
+
+        // Bagian Pinggul / Kaos dalam
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(-36, -35, 72, 48, 20);
+        ctx.fill();
+
+        // Badan Jaket Utama
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.moveTo(-42, -22);
+        ctx.lineTo(-48, -RIG.torsoLen + 10);
+        ctx.quadraticCurveTo(0, -RIG.torsoLen - 18, 48, -RIG.torsoLen + 10);
+        ctx.lineTo(42, -22);
+        ctx.quadraticCurveTo(0, -12, -42, -22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Garis ritsleting / lipatan jaket bagian depan
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(22, -RIG.torsoLen + 12);
+        ctx.lineTo(20, -22);
+        ctx.stroke();
+
+        // Tali Tas Selempang menyilang dada
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(-24, -RIG.torsoLen + 4);
+        ctx.lineTo(34, -36);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 3. Syal Berkibar Dinamis di Leher (Secondary Motion!)
+        const scarfWave1 = Math.sin(state.walkPhase * 2 - 0.8) * 14;
+        const scarfWave2 = Math.cos(state.walkPhase * 2 - 1.2) * 18;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(shoulderX - 10, shoulderY - 8);
+        ctx.quadraticCurveTo(shoulderX - 58, shoulderY + 12 + scarfWave1, shoulderX - 108, shoulderY + 28 + scarfWave2);
+        ctx.stroke();
+
+        // Kerah syal melingkar
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.roundRect(shoulderX - 34, shoulderY - 22, 68, 26, 13);
+        ctx.fill();
+
+        // 4. Kepala & Ekspresi Wajah
+        ctx.save();
+        ctx.translate(neckX, neckY);
+        ctx.rotate(headNod);
+
+        const headCenterY = -RIG.headRadius + 8;
+
+        // Bentuk Kepala
+        ctx.fillStyle = '#f1b894';
+        ctx.beginPath();
+        ctx.arc(4, headCenterY, RIG.headRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hidung karakter menghadap ke kanan
+        ctx.fillStyle = '#e5a47e';
+        ctx.beginPath();
+        ctx.moveTo(RIG.headRadius - 2, headCenterY - 6);
+        ctx.lineTo(RIG.headRadius + 14, headCenterY + 8);
+        ctx.lineTo(RIG.headRadius - 2, headCenterY + 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mata
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(42, headCenterY - 6, 6, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kilau mata
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(44, headCenterY - 9, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Alis
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(33, headCenterY - 21);
+        ctx.lineTo(50, headCenterY - 19);
+        ctx.stroke();
+
+        // Senyum tipis percaya diri
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(38, headCenterY + 20, 14, 0.15 * Math.PI, 0.65 * Math.PI);
+        ctx.stroke();
+
+        // Rambut Bergaya Modern + Jambul yang ikut memantul halus
+        const hairBounce = Math.sin(state.walkPhase * 2 - 0.9) * 3;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, headCenterY - 6, RIG.headRadius + 5, Math.PI * 0.85, Math.PI * 2.12);
+        // Jambul depan
+        ctx.quadraticCurveTo(85, headCenterY - 58 + hairBounce, 56, headCenterY - 26);
+        ctx.quadraticCurveTo(18, headCenterY - 42, -16, headCenterY - 16);
+        // Jambang & rambut belakang
+        ctx.lineTo(-18, headCenterY + 24);
+        ctx.quadraticCurveTo(-58, headCenterY + 28, -66, headCenterY - 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Telinga
+        ctx.fillStyle = '#e5a47e';
+        ctx.beginPath();
+        ctx.arc(-10, headCenterY + 6, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    /**
+     * Helper menggambar segmen anggota tubuh (tapered capsule) dengan pangkal & ujung membulat.
+     */
+    function drawLimbSegment(x1, y1, x2, y2, r1, r2, color) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        const perp = angle + Math.PI / 2;
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x1, y1, r1, perp, perp + Math.PI);
+        ctx.arc(x2, y2, r2, perp + Math.PI, perp);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // ========================================================================
+    // RENDER UTAMA & LOOP ANIMASI 60FPS
+    // ========================================================================
+    function render() {
+        drawBackground();
+        drawCharacter();
+
+        // Pencahayaan atmosferik global tipis untuk menyatukan karakter dengan suasana
+        const theme = THEMES[state.theme];
+        if (theme.ambientTint !== 'rgba(255, 255, 255, 0)') {
+            ctx.fillStyle = theme.ambientTint;
+            ctx.fillRect(0, 0, W, H);
+        }
+    }
+
+    function loop(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+        state.lastTimestamp = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(loop);
+    }
+
+    // ========================================================================
+    // INTERAKSI UI, TOAST NOTIFIKASI & EXPORT WEBM / PNG
+    // ========================================================================
+    const toastEl = document.getElementById('toastMsg');
+    let toastTimeout = null;
+    function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            toastEl.classList.remove('opacity-100');
+            toastEl.classList.add('opacity-0');
+        }, 2800);
+    }
+
+    // Play / Pause
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const playText = document.getElementById('playText');
+    playPauseBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        playIcon.textContent = state.isPlaying ? '❚❚' : '▶';
+        playText.textContent = state.isPlaying ? 'Jeda' : 'Lanjut';
+    });
+
+    // Toggle Sembunyikan / Tampilkan Kontrol HUD
+    const toggleHudBtn = document.getElementById('toggleHudBtn');
+    const hudPanel = document.getElementById('hudPanel');
+    const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+    const eyeClosedIcon = document.getElementById('eyeClosedIcon');
+    let hudVisible = true;
+
+    toggleHudBtn.addEventListener('click', () => {
+        hudVisible = !hudVisible;
+        if (hudVisible) {
+            hudPanel.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            eyeOpenIcon.classList.remove('hidden');
+            eyeClosedIcon.classList.add('hidden');
+        } else {
+            hudPanel.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            eyeOpenIcon.classList.add('hidden');
+            eyeClosedIcon.classList.remove('hidden');
+        }
+    });
+
+    // Ganti Suasana (Siang / Senja / Malam)
+    const themeBtns = document.querySelectorAll('.theme-btn');
+    themeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.theme = btn.dataset.theme;
+            themeBtns.forEach(b => {
+                b.classList.remove('bg-white', 'text-slate-900', 'shadow');
+                b.classList.add('text-white/80');
+            });
+            btn.classList.add('bg-white', 'text-slate-900', 'shadow');
+            btn.classList.remove('text-white/80');
+        });
+    });
+
+    // Slider Kecepatan Langkah
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
+    speedSlider.addEventListener('input', (e) => {
+        state.speedMultiplier = parseFloat(e.target.value);
+        speedValue.textContent = state.speedMultiplier.toFixed(1) + 'x';
+    });
+
+    // Export PNG Resolusi Penuh 1080x1920
+    const exportPngBtn = document.getElementById('exportPngBtn');
+    exportPngBtn.addEventListener('click', () => {
+        try {
+            render(); // Pastikan frame terbaru tergambar
+            const dataUrl = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `animasi-2d-walk-1080x1920-${Date.now()}.png`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Frame PNG 1080x1920 berhasil diunduh!');
+        } catch (err) {
+            showToast('Gagal menyimpan PNG di browser ini.');
+        }
+    });
+
+    // Rekam Video WebM 60fps Langsung dari Canvas 1080x1920
+    const recordWebmBtn = document.getElementById('recordWebmBtn');
+    const recordBtnLabel = document.getElementById('recordBtnLabel');
+    const recIndicator = document.getElementById('recIndicator');
+
+    recordWebmBtn.addEventListener('click', () => {
+        if (!state.isRecording) {
+            startRecording();
+        } else {
+            stopRecording();
+        }
+    });
+
+    function startRecording() {
+        try {
+            if (!canvas.captureStream) {
+                showToast('Browser tidak mendukung perekaman Canvas.');
+                return;
+            }
+            if (!state.isPlaying) {
+                state.isPlaying = true;
+                playIcon.textContent = '❚❚';
+                playText.textContent = 'Jeda';
+            }
+
+            const stream = canvas.captureStream(60);
+            const mimeTypes = [
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm'
+            ];
+            const selectedMime = mimeTypes.find(type => MediaRecorder.isTypeSupported(type)) || '';
+
+            state.recordedChunks = [];
+            state.mediaRecorder = new MediaRecorder(stream, selectedMime ? { mimeType: selectedMime, videoBitsPerSecond: 12000000 } : undefined);
+
+            state.mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    state.recordedChunks.push(event.data);
+                }
+            };
+
+            state.mediaRecorder.onstop = () => {
+                const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `walk-cycle-1080x1920-${Date.now()}.webm`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Video WebM 1080x1920 selesai direkam!');
+            };
+
+            state.mediaRecorder.start();
+            state.isRecording = true;
+            recordBtnLabel.textContent = 'Stop & Unduh';
+            recordWebmBtn.classList.replace('bg-rose-600/90', 'bg-amber-600');
+            recIndicator.classList.remove('hidden');
+            showToast('Merekam kanvas 1080x1920 @ 60fps...');
+        } catch (err) {
+            showToast('Perekaman video tidak tersedia di mode preview ini.');
+        }
+    }
+
+    function stopRecording() {
+        if (state.mediaRecorder && state.isRecording) {
+            state.mediaRecorder.stop();
+            state.isRecording = false;
+            recordBtnLabel.textContent = 'Rekam Video (WebM)';
+            recordWebmBtn.classList.replace('bg-amber-600', 'bg-rose-600/90');
+            recIndicator.classList.add('hidden');
+        }
+    }
+
+    // Mulai loop animasi saat halaman siap
+    window.addEventListener('load', () => {
+        requestAnimationFrame(loop);
+    });
+})();
+</script>
+</body>
+</html>
