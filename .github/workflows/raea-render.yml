@@ -1,0 +1,23 @@
+name: raea-render
+on:
+  workflow_dispatch:
+  push:
+    paths: ["raea/**"]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install raea
+        run: curl -fsSL https://raea.io/install | sh
+      - name: Render
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          raea render raea/scene.tsx raea-tes.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height -of default=noprint_wrappers=1 raea-tes.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raea-tes
+          path: raea-tes.mp4
